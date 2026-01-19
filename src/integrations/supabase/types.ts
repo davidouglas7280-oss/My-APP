@@ -14,7 +14,105 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      chat_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+          is_admin: boolean | null
+          theme_preference: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          is_admin?: boolean | null
+          theme_preference?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          is_admin?: boolean | null
+          theme_preference?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      summaries: {
+        Row: {
+          created_at: string
+          focus_topic: string | null
+          id: string
+          original_content: string | null
+          source_name: string | null
+          source_type: string
+          summary: string
+          title: string
+          user_id: string
+          word_limit: number | null
+        }
+        Insert: {
+          created_at?: string
+          focus_topic?: string | null
+          id?: string
+          original_content?: string | null
+          source_name?: string | null
+          source_type: string
+          summary: string
+          title: string
+          user_id: string
+          word_limit?: number | null
+        }
+        Update: {
+          created_at?: string
+          focus_topic?: string | null
+          id?: string
+          original_content?: string | null
+          source_name?: string | null
+          source_type?: string
+          summary?: string
+          title?: string
+          user_id?: string
+          word_limit?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
