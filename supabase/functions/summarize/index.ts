@@ -5,41 +5,53 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const DEEPSEEK_KEYS = [
-  Deno.env.get("DEEPSEEK_API_KEY_1"),
-  Deno.env.get("DEEPSEEK_API_KEY_2"),
-  Deno.env.get("DEEPSEEK_API_KEY_3"),
-].filter(Boolean);
+const OPENAI_KEYS = [
+  Deno.env.get("OPENAI_API_KEY_1"),
+  Deno.env.get("OPENAI_API_KEY_2"),
+  Deno.env.get("OPENAI_API_KEY_3"),
+].filter((key) => key && key.trim().length > 0);
 
-async function callDeepSeek(messages: any[], keyIndex = 0): Promise<string> {
-  if (keyIndex >= DEEPSEEK_KEYS.length) {
-    throw new Error("All API keys exhausted");
+console.log(`Available OpenAI keys: ${OPENAI_KEYS.length}`);
+
+async function callOpenAI(messages: any[], keyIndex = 0): Promise<string> {
+  if (OPENAI_KEYS.length === 0) {
+    throw new Error("No OpenAI API keys configured. Please add OPENAI_API_KEY_1, OPENAI_API_KEY_2, or OPENAI_API_KEY_3 in secrets.");
   }
 
+  if (keyIndex >= OPENAI_KEYS.length) {
+    throw new Error("All API keys exhausted - please verify your OpenAI API keys are valid and have available credits.");
+  }
+
+  const apiKey = OPENAI_KEYS[keyIndex];
+  console.log(`Trying OpenAI key ${keyIndex + 1} (length: ${apiKey?.length || 0} chars)`);
+
   try {
-    const response = await fetch("https://api.deepseek.com/v1/chat/completions", {
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${DEEPSEEK_KEYS[keyIndex]}`,
+        "Authorization": `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: "deepseek-chat",
+        model: "gpt-4o-mini",
         messages,
         max_tokens: 2000,
       }),
     });
 
+    const responseText = await response.text();
+    console.log(`Key ${keyIndex + 1} response status: ${response.status}`);
+
     if (!response.ok) {
-      console.log(`Key ${keyIndex + 1} failed, trying next...`);
-      return callDeepSeek(messages, keyIndex + 1);
+      console.log(`Key ${keyIndex + 1} failed with status ${response.status}: ${responseText}`);
+      return callOpenAI(messages, keyIndex + 1);
     }
 
-    const data = await response.json();
+    const data = JSON.parse(responseText);
     return data.choices[0].message.content;
-  } catch (error) {
-    console.log(`Key ${keyIndex + 1} error, trying next...`);
-    return callDeepSeek(messages, keyIndex + 1);
+  } catch (error: any) {
+    console.log(`Key ${keyIndex + 1} error: ${error.message}`);
+    return callOpenAI(messages, keyIndex + 1);
   }
 }
 
@@ -49,7 +61,7 @@ serve(async (req) => {
   }
 
   try {
-    const { content, wordLimit, focusTopic } = await req.json();
+    const { content, wordLimit, focusTopic, translateTo } = await req.json();
 
     let prompt = `Summarize the following content concisely and clearly:\n\n${content}`;
     
@@ -59,13 +71,16 @@ serve(async (req) => {
     if (focusTopic) {
       prompt += `\n\nFocus especially on: ${focusTopic}`;
     }
+    if (translateTo) {
+      prompt += `\n\nTranslate the summary into ${translateTo}.`;
+    }
 
     const messages = [
-      { role: "system", content: "You are an expert summarizer. Create clear, concise summaries that capture the key points." },
+      { role: "system", content: "You are an expert summarizer and translator. Create clear, concise summaries that capture the key points. If asked to translate, provide an accurate translation." },
       { role: "user", content: prompt },
     ];
 
-    const summary = await callDeepSeek(messages);
+    const summary = await callOpenAI(messages);
 
     return new Response(JSON.stringify({ summary }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
