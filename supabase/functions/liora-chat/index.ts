@@ -9,7 +9,9 @@ const DEEPSEEK_KEYS = [
   Deno.env.get("DEEPSEEK_API_KEY_1"),
   Deno.env.get("DEEPSEEK_API_KEY_2"),
   Deno.env.get("DEEPSEEK_API_KEY_3"),
-].filter(Boolean);
+].filter((key) => key && key.trim().length > 0);
+
+console.log(`Available DeepSeek keys: ${DEEPSEEK_KEYS.length}`);
 
 const SYSTEM_PROMPT = `You are Liora, the AI assistant for Briefara - a free AI-powered summarization platform.
 
@@ -27,16 +29,23 @@ About yourself (Liora):
 Be concise but thorough. Use a warm, professional tone.`;
 
 async function callDeepSeek(messages: any[], keyIndex = 0): Promise<string> {
-  if (keyIndex >= DEEPSEEK_KEYS.length) {
-    throw new Error("All API keys exhausted");
+  if (DEEPSEEK_KEYS.length === 0) {
+    throw new Error("No DeepSeek API keys configured. Please add DEEPSEEK_API_KEY_1, DEEPSEEK_API_KEY_2, or DEEPSEEK_API_KEY_3 in secrets.");
   }
 
+  if (keyIndex >= DEEPSEEK_KEYS.length) {
+    throw new Error("All API keys exhausted - please verify your DeepSeek API keys are valid and have available credits.");
+  }
+
+  const apiKey = DEEPSEEK_KEYS[keyIndex];
+  console.log(`Trying key ${keyIndex + 1} (length: ${apiKey?.length || 0} chars)`);
+
   try {
-    const response = await fetch("https://api.deepseek.com/v1/chat/completions", {
+    const response = await fetch("https://api.deepseek.com/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${DEEPSEEK_KEYS[keyIndex]}`,
+        "Authorization": `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
         model: "deepseek-chat",
@@ -45,15 +54,18 @@ async function callDeepSeek(messages: any[], keyIndex = 0): Promise<string> {
       }),
     });
 
+    const responseText = await response.text();
+    console.log(`Key ${keyIndex + 1} response status: ${response.status}`);
+
     if (!response.ok) {
-      console.log(`Key ${keyIndex + 1} failed, trying next...`);
+      console.log(`Key ${keyIndex + 1} failed with status ${response.status}: ${responseText}`);
       return callDeepSeek(messages, keyIndex + 1);
     }
 
-    const data = await response.json();
+    const data = JSON.parse(responseText);
     return data.choices[0].message.content;
-  } catch (error) {
-    console.log(`Key ${keyIndex + 1} error, trying next...`);
+  } catch (error: any) {
+    console.log(`Key ${keyIndex + 1} error: ${error.message}`);
     return callDeepSeek(messages, keyIndex + 1);
   }
 }
