@@ -38,6 +38,36 @@ export type Database = {
         }
         Relationships: []
       }
+      liora_cache: {
+        Row: {
+          created_at: string
+          hit_count: number | null
+          id: string
+          query_hash: string
+          query_text: string
+          response: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          hit_count?: number | null
+          id?: string
+          query_hash: string
+          query_text: string
+          response: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          hit_count?: number | null
+          id?: string
+          query_hash?: string
+          query_text?: string
+          response?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
